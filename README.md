@@ -41,3 +41,9 @@ Set `ALLOWED_PHONE_NUMBERS` and `SESSION_SECRET` in the project's Development, P
 
 After connecting the repository, push your changes to trigger a deployment. If you use the CLI instead, reduce the photo asset size below your plan's upload limit first.
 No external storage service or photo API credentials are required.
+
+## Deploy to GitHub Pages
+
+The repository includes `.github/workflows/deploy-pages.yml`. In GitHub, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Push to `main` to build with pnpm 11.25.0 on Ubuntu and publish `dist/`. The workflow checks the generated asset paths and confirms that every source photo is copied into the Pages artifact.
+
+GitHub Pages only serves static files. It does not run the phone-number login API or session handlers in `api/`, so the login page cannot authenticate on Pages. Use the Vercel deployment when server-side login protection is required.

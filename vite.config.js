@@ -58,5 +58,5 @@ export default defineConfig(({ mode }) => {
   for (const key of ['ALLOWED_PHONE_NUMBERS', 'SESSION_SECRET']) {
     if (!process.env[key] && env[key]) process.env[key] = env[key];
   }
-  return { plugins: [localLoginApi()] };
+  return { base: '/our-memories-2026/', plugins: [localLoginApi()] };
 });
