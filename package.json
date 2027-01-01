@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/generate-memory-manifest.js && vite --host 0.0.0.0",
+    "dev": "vite --host 0.0.0.0",
     "dev:local": "node scripts/local-preview.js",
     "dev:vercel": "vercel dev",
-    "build": "node scripts/generate-memory-manifest.js && vite build",
+    "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
