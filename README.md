@@ -1,49 +1,35 @@
 # Our Story 2027
 
-A Vite site built with browser-native JavaScript. The three scrapbook sections, cassette player, animations, and phone-number login remain in place. Photographs are served as static project assets from `public/images/memories/`.
+A Vite site built with browser-native JavaScript. The three scrapbook sections, cassette player, slideshow, animations, shayaris, and letter are served as static project assets.
 
 ## Add or remove photographs
 
-1. Put image files (`.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`, or `.gif`) in `public/images/memories/`.
-2. Remove files from that folder when you want to remove them from the slideshow.
-3. Commit the photo changes and deploy to Vercel.
+Put image files (`.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`, or `.gif`) in `public/images/memories/` and keep their names in `public/images/memories/manifest.json`. The slideshow loads this manifest and builds photo URLs from Vite's base path. No slideshow code changes are needed when the manifest is updated.
 
-The build and local preview regenerate `manifest.json` from that folder, so you do not need to edit slideshow code or maintain a list. Vercel serves these image files publicly, so anyone with a deployed image URL can open it even though the GitHub repository is private and the site has a login screen.
+The current project contains 27 photograph files, and all 27 are listed in the manifest. The audio player uses `public/audio/our-song.mp3`.
 
 ## Edit the words
 
 - Shayaris: `src/content/shayaris.js`
 - Letter: `src/content/letter.js`
 
-## Environment variables
-
-The login API and session proxy need these server-side values in `.env.local` for local preview and in Vercel Project Settings for deployed environments:
-
-| Variable | Purpose |
-| --- | --- |
-| `ALLOWED_PHONE_NUMBERS` | Comma-separated 10-digit login allowlist. |
-| `SESSION_SECRET` | At least 32 random bytes used to sign seven-day session cookies. |
-
-Create a secret with `openssl rand -base64 32`. Do not use `VITE_` prefixes or commit local environment files. Phone-number matching alone does not verify a person's identity.
-
 ## Local preview
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev:local
 ```
 
-Open `http://127.0.0.1:4173/login.html`. The local preview uses the same login and session handlers as Vercel and reads `.env.local`.
+Open `http://127.0.0.1:4173/`. The local preview is static and does not require environment variables or authentication.
 
-## Deploy to Vercel
-
-Set `ALLOWED_PHONE_NUMBERS` and `SESSION_SECRET` in the project's Development, Preview, and Production environment settings. The current photo collection is about 111 MB, above Vercel Hobby's 100 MB CLI source-upload limit, so connect the private GitHub repository to Vercel and deploy from Git. [Vercel documents its static source upload limits here](https://vercel.com/docs/limits#static-file-uploads).
-
-After connecting the repository, push your changes to trigger a deployment. If you use the CLI instead, reduce the photo asset size below your plan's upload limit first.
-No external storage service or photo API credentials are required.
+To run Vite directly, use `pnpm dev`. To build the production site, use `pnpm run build`; the output is written to `dist/`.
 
 ## Deploy to GitHub Pages
 
-The repository includes `.github/workflows/deploy-pages.yml`. In GitHub, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Push to `main` to build with pnpm 11.25.0 on Ubuntu and publish `dist/`. The workflow checks the generated asset paths and confirms that every source photo is copied into the Pages artifact.
+The workflow in `.github/workflows/deploy-pages.yml` builds on Ubuntu with Node.js 22 and pnpm 11.25.0, then publishes `dist/` with GitHub Pages Actions. In GitHub, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Push to `main` or run the workflow manually.
 
-GitHub Pages only serves static files. It does not run the phone-number login API or session handlers in `api/`, so the login page cannot authenticate on Pages. Use the Vercel deployment when server-side login protection is required.
+GitHub Pages serves static files, so no login or server-side API is used by this deployment. Photo URLs on the deployed site are public.
+
+## Server files
+
+Existing Vercel-specific files remain in the repository, but this GitHub Pages workflow does not build or use them.

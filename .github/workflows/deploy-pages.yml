@@ -1,0 +1,81 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build site
+        run: pnpm run build
+      - name: Verify built Pages assets
+        run: |
+          node --input-type=module <<'NODE'
+          import { access, readFile, readdir } from 'node:fs/promises';
+          const base = '/our-memories-2026/';
+          const html = await readFile('dist/index.html', 'utf8');
+          const assetPaths = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
+            .map((match) => match[1])
+            .filter((path) => path.startsWith(`${base}assets/`));
+          if (!assetPaths.some((path) => path.endsWith('.js')) || !assetPaths.some((path) => path.endsWith('.css'))) {
+            throw new Error(`Built HTML is missing base-prefixed JS or CSS references: ${assetPaths.join(', ')}`);
+          }
+          for (const path of assetPaths) {
+            if (!path.startsWith(base)) throw new Error(`Asset is missing the Pages base path: ${path}`);
+            await access(`dist/${path.slice(base.length)}`);
+          }
+          const manifest = JSON.parse(await readFile('dist/images/memories/manifest.json', 'utf8'));
+          const sourceFiles = new Set(await readdir('public/images/memories'));
+          const distFiles = new Set(await readdir('dist/images/memories'));
+          const extensions = /\.(avif|gif|jpe?g|png|webp)$/i;
+          const missing = manifest.filter((name) => !extensions.test(name) || !sourceFiles.has(name) || !distFiles.has(name));
+          const sourceImages = [...sourceFiles].filter((name) => extensions.test(name));
+          const distImages = [...distFiles].filter((name) => extensions.test(name));
+          if (missing.length || sourceImages.length !== manifest.length || distImages.length !== manifest.length) {
+            throw new Error(JSON.stringify({ manifest: manifest.length, sourceImages: sourceImages.length, distImages: distImages.length, missing }));
+          }
+          await access('dist/audio/our-song.mp3');
+          console.log(`Verified ${assetPaths.length} built JS/CSS assets, ${manifest.length} photos, and audio.`);
+          NODE
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
